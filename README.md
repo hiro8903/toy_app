@@ -15,7 +15,10 @@ $ rails _8.1.2_ new toy_app
 $ cd toy_app/
 ```
 
-### Gemfile（ジェムファイル）のセットアップ
+<details><summary>Gemfile（ジェムファイル）のセットアップ</summary>
+
+以下をやろうと思ったが、今回はデプロイしないことにしたので手順をスキップ。
+
 Render（レンダー）へのデプロイを見据え、Turso（クラウド上のSQLite）用のアダプターと、Ruby 3.4以降で標準ライブラリから外れた `csv`（Comma-Separated Values：カンマ区切り値）を追加します。
 <sup>本来の[Gemリスト2.1](https://railstutorial.jp/chapters/toy_app?version=7.0#code-demo_gemfile_sqlite_version_redux)</sup>
 
@@ -32,8 +35,7 @@ rubyのバージョンは`.ruby-version`で確認できます。
 ```bash
 3.4.2
 ```
-
-<details><summary>生成AI(Gemini)からのアドバイス</summary>
+#### 生成AI(Gemini)からのアドバイス
 
 Geminiは、以下のアドバイスを提供しています。
 
@@ -80,6 +82,7 @@ $ git commit -m "Initialize project"
 ```bash
 # リモートリポジトリの設定（ユーザー名は自身のものに置換）
 $ git remote add origin https://github.com/<あなたのGitHubアカウント名>/toy_app.git
+$ git branch -M main
 $ git push -u origin main
 ```
 
@@ -145,33 +148,79 @@ Rails.application.routes.draw do
 end
 ```
 
-**Controller: `app/controllers/users_controller.rb`**
-`index` アクションにUserモデルからすべてのユーザーの一覧を取り出し、@usersという変数に保存します。
+**Controller: `app/controllers/users_controller.rb`**  
+`index` アクションにUserモデルからすべてのユーザーの一覧を取り出し、@usersという変数に格納する処理が書かれている。その他、最初から各アクションに対応する処理が書かれている。
 
 ```ruby
 class UsersController < ApplicationController
+  before_action :set_user, only: %i[ show edit update destroy ]
+
+  # GET /users or /users.json
   def index
-    # 追加する。
     @users = User.all
   end
 
+  # GET /users/1 or /users/1.json
   def show
   end
 
+  # GET /users/new
   def new
+    @user = User.new
   end
 
+  # GET /users/1/edit
   def edit
   end
 
+  # POST /users or /users.json
   def create
+    @user = User.new(user_params)
+
+    respond_to do |format|
+      if @user.save
+        format.html { redirect_to @user, notice: "User was successfully created." }
+        format.json { render :show, status: :created, location: @user }
+      else
+        format.html { render :new, status: :unprocessable_entity }
+        format.json { render json: @user.errors, status: :unprocessable_entity }
+      end
+    end
   end
 
+  # PATCH/PUT /users/1 or /users/1.json
   def update
+    respond_to do |format|
+      if @user.update(user_params)
+        format.html { redirect_to @user, notice: "User was successfully updated.", status: :see_other }
+        format.json { render :show, status: :ok, location: @user }
+      else
+        format.html { render :edit, status: :unprocessable_entity }
+        format.json { render json: @user.errors, status: :unprocessable_entity }
+      end
+    end
   end
 
+  # DELETE /users/1 or /users/1.json
   def destroy
+    @user.destroy!
+
+    respond_to do |format|
+      format.html { redirect_to users_path, notice: "User was successfully destroyed.", status: :see_other }
+      format.json { head :no_content }
+    end
   end
+
+  private
+    # Use callbacks to share common setup or constraints between actions.
+    def set_user
+      @user = User.find(params.expect(:id))
+    end
+
+    # Only allow a list of trusted parameters through.
+    def user_params
+      params.expect(user: [ :name, :email ])
+    end
 end
 ```
 **Model: `app/models/user.rb`**
@@ -184,6 +233,8 @@ Railsのコントローラ内で宣言したインスタンス変数はビュー
 今はこのコードの意味がわからなくても問題ありません。これはあくまで説明のためのものです。
 ```erb
 <p style="color: green"><%= notice %></p>
+
+<% content_for :title, "Users" %>
 
 <h1>Users</h1>
 
